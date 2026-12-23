@@ -1,0 +1,67 @@
+name: Test
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          cache: true
+          locked: true
+          environments: default
+
+      - name: Check package versions
+        run: |
+          pixi run python -c 'import tomllib; p = tomllib.load(open("pyproject.toml", "rb")); assert p["project"]["version"] == p["tool"]["pixi"]["package"]["version"], "Pixi package version must match project.version"'
+
+      - name: Check the oldest Python
+        run: |
+          pixi run python - <<'PY'
+          import re, tomllib
+          p = tomllib.load(open("pyproject.toml", "rb"))
+          assert p["project"]["dependencies"] == [], "provenancehelpers has no dependency"
+          python = re.match(r">= ?([0-9.]+)", p["project"]["requires-python"]).group(1)
+          run = p["tool"]["pixi"]["package"]["run-dependencies"]
+          assert run == {"python": f">={python}"}, f"run-dependencies {run}"
+          oldest = p["tool"]["pixi"]["feature"]["oldest"]["dependencies"]["python"]
+          assert oldest == f"{python}.*", f"oldest python {oldest} != {python}.*"
+          PY
+
+      - run: pixi run lint
+
+      - run: pixi run ruff format --check src tests
+
+  test:
+    # the latest versions (default environment) and the oldest supported ones
+    # (Python 3.11)
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [default, oldest]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.86.0
+          cache: true
+          locked: true
+          environments: ${{ matrix.environment }}
+
+      - run: pixi run -e ${{ matrix.environment }} pytest
