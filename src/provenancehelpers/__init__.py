@@ -1,5 +1,12 @@
-"""Provenance block for data files: sources, software, parameters and steps."""
+"""Provenance block and column documentation for data files."""
 
+from .columns import (
+    COLUMN_KEYS,
+    attach_columns,
+    columns_from_schema,
+    read_columns,
+    validate_columns,
+)
 from .core import (
     METADATA_KEY,
     PROVENANCE_VERSION,
@@ -17,17 +24,22 @@ from .core import (
 )
 
 __all__ = [
+    "COLUMN_KEYS",
     "METADATA_KEY",
     "PROVENANCE_VERSION",
     "add_step",
     "attach",
+    "attach_columns",
+    "columns_from_schema",
     "from_metadata",
     "make_provenance",
     "now",
+    "read_columns",
     "read_provenance",
     "source",
     "step",
     "to_metadata",
     "validate",
+    "validate_columns",
     "versions",
 ]

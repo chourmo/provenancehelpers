@@ -62,6 +62,33 @@ ph.validate(prov)  # list of problems, empty if valid
 `from_metadata` also reads a block stored in the DataFrame attrs by geopandas
 (`PANDAS_ATTRS`) or pandas (`attributes` of the `pandas` key).
 
+## Columns
+
+The columns can be documented too, each in the metadata of its Parquet field
+(keys `description`, `unit`, `values` and `source_column`; only `description`
+is required). `values` lists the codes of a column and their labels; its keys
+are read back as text.
+
+```python
+columns = {
+    "longueur": {"description": "Longueur de l'arc", "unit": "m"},
+    "amenagement": {
+        "description": "Type d'aménagement cyclable",
+        "values": {"P": "Piste", "B": "Bande"},
+        "source_column": "amenagement_cyclable",
+    },
+}
+ph.validate_columns(columns)  # list of problems, empty if valid
+table = ph.attach_columns(table, columns)  # a pyarrow Table or Schema
+ph.read_columns("roads.parquet")  # needs pyarrow, reads the footer only
+ph.columns_from_schema(schema)  # from any pyarrow Schema
+```
+
+`attach_columns` replaces only its own keys of a field metadata and ignores
+the declared columns absent from the table. Field metadata is lost through a
+pandas or geopandas DataFrame: attach the columns to the pyarrow Table just
+before writing it.
+
 ## Install
 
 ```bash
