@@ -3,7 +3,7 @@
 Changes of provenancehelpers, by version. Versions are published on the
 `https://prefix.dev/urbandev` conda channel.
 
-## Unreleased
+## 0.2.0 (2026-12-23)
 
 - Documentation of the columns, in the metadata of the Parquet fields: keys
   `description` (required), `unit`, `values` (codes and labels) and

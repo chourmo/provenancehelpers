@@ -1,6 +1,6 @@
 [project]
 name = "provenancehelpers"
-version = "0.1.0"
+version = "0.2.0"
 description = "Provenance block for data files: sources, software, parameters and steps"
 license = "MIT"
 readme = "README.md"
@@ -19,7 +19,7 @@ preview = ["pixi-build"]
 
 [tool.pixi.package]
 name = "provenancehelpers"
-version = "0.1.0"
+version = "0.2.0"
 
 [tool.pixi.package.build]
 backend = { name = "pixi-build-python", version = "0.*" }
