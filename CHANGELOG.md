@@ -3,6 +3,11 @@
 Changes of provenancehelpers, by version. Versions are published on the
 `https://prefix.dev/urbandev` conda channel.
 
+## Unreleased
+
+- The conda package constrains pyarrow (`>=24.0.0,<27`) when it is installed,
+  and pip has it as the `parquet` extra. Tests also run on macOS and Windows.
+
 ## 0.2.0 (2026-12-23)
 
 - Documentation of the columns, in the metadata of the Parquet fields: keys
