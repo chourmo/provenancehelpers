@@ -102,3 +102,35 @@ def test_invalid_declaration():
 def test_invalid_values_json_left_out():
     field = pa.field("a", pa.int8(), metadata={b"description": b"x", b"values": b"{"})
     assert ph.columns_from_schema(pa.schema([field])) == {"a": {"description": "x"}}
+
+
+@needs_arrow
+def test_references():
+    columns = {
+        "commune": {
+            "description": "Commune of the arc",
+            "reference": "commune_arrondissement",
+            "reference_edition": "2026-01-01",
+        },
+        "code": {"description": "Code of the commune", "defines": "commune"},
+    }
+    assert ph.validate_columns(columns) == []
+    schema = pa.schema([("commune", pa.string()), ("code", pa.string())])
+    assert ph.columns_from_schema(ph.attach_columns(schema, columns)) == columns
+
+
+@pytest.mark.parametrize(
+    ("column", "problem"),
+    [
+        ({"reference": "Commune INSEE"}, "'reference' must be a type"),
+        ({"defines": ""}, "'defines' must be a type"),
+        ({"reference": "a", "reference_edition": 2026}, "must be an ISO date"),
+        ({"reference": "a", "reference_edition": "2026-13"}, "must be an ISO date"),
+        ({"reference": "a", "defines": "a"}, "not both"),
+        ({"reference_edition": "2026"}, "needs 'reference'"),
+    ],
+)
+def test_invalid_references(column, problem):
+    problems = ph.validate_columns({"a": {"description": "A", **column}})
+    assert len(problems) == 1
+    assert problem in problems[0]
