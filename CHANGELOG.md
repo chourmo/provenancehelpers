@@ -3,8 +3,11 @@
 Changes of provenancehelpers, by version. Versions are published on the
 `https://prefix.dev/urbandev` conda channel.
 
-## Unreleased
+## 0.3.0 (2026-12-31)
 
+- Keys `reference`, `reference_edition` and `defines` of a column: the type of its
+  identifiers (`commune`, `adresse_ban`…), their year or date, and the column that
+  describes them, one row per identifier.
 - The conda package constrains pyarrow (`>=24.0.0,<27`) when it is installed,
   and pip has it as the `parquet` extra. Tests also run on macOS and Windows.
 

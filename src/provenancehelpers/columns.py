@@ -9,24 +9,49 @@ A declaration maps column names to what is known of them::
             "values": {"P": "Bike path", "B": "Bike lane"},
             "source_column": "amenagement_cyclable",
         },
+        "commune": {
+            "description": "Commune of the arc",
+            "reference": "commune",
+            "reference_edition": "2026",
+        },
     }
 
 Keys: ``description`` (required), ``unit``, ``values`` (``{code: label}`` of a
-coded column) and ``source_column`` (its name in the source). They are
+coded column), ``source_column`` (its name in the source), ``reference``,
+``reference_edition`` and ``defines``. They are
 written in the metadata of each Arrow field (``values`` as JSON), so that the
 Parquet file documents itself, even copied alone. The codes of ``values`` are
 JSON object keys: they are read back as text.
+
+A column of identifiers of something described elsewhere gives their type in
+``reference`` (``commune``, ``adresse_ban``…), a short name shared by the
+files that use it, and in ``reference_edition`` the year or the ISO date of the
+identifiers, which change with time. The column of the file that describes them,
+one row per identifier, has ``defines`` instead. The types are not listed
+here: the tools that read the files know those that they can check.
 
 pandas and geopandas drop field metadata: attach the columns to the pyarrow
 Table that is written, after any DataFrame step.
 """
 
 import json
+import re
 from collections.abc import Mapping
 from pathlib import Path
 
-COLUMN_KEYS = ("description", "unit", "values", "source_column")
+COLUMN_KEYS = (
+    "description",
+    "unit",
+    "values",
+    "source_column",
+    "reference",
+    "reference_edition",
+    "defines",
+)
 """Keys of a column declaration, also the keys of the field metadata."""
+
+_REFERENCE_TYPE = re.compile(r"[a-z][a-z0-9_]*")
+_EDITION = re.compile(r"\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?")
 
 _FIELD_KEYS = {key: key.encode() for key in COLUMN_KEYS}
 
@@ -54,6 +79,7 @@ def validate_columns(columns) -> list[str]:
                 isinstance(value, str) and value.strip()
             ):
                 problems.append(f"column '{name}': '{key}' must be a non-empty text")
+        problems += _reference_problems(name, column)
         values = column.get("values")
         if "values" in column and not (
             isinstance(values, Mapping)
@@ -67,6 +93,23 @@ def validate_columns(columns) -> list[str]:
             problems.append(
                 f"column '{name}': 'values' must map codes (text or integer) to labels"
             )
+    return problems
+
+
+def _reference_problems(name: str, column: Mapping) -> list[str]:
+    problems = []
+    for key, pattern, expected in (
+        ("reference", _REFERENCE_TYPE, "a type: lower case letters, digits and _"),
+        ("defines", _REFERENCE_TYPE, "a type: lower case letters, digits and _"),
+        ("reference_edition", _EDITION, "an ISO date: '2026', '2026-03-15'"),
+    ):
+        value = column.get(key)
+        if key in column and not (isinstance(value, str) and pattern.fullmatch(value)):
+            problems.append(f"column '{name}': '{key}' must be {expected}")
+    if "reference" in column and "defines" in column:
+        problems.append(f"column '{name}': give 'reference' or 'defines', not both")
+    if "reference_edition" in column and "reference" not in column:
+        problems.append(f"column '{name}': 'reference_edition' needs 'reference'")
     return problems
 
 

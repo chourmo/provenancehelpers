@@ -65,8 +65,8 @@ ph.validate(prov)  # list of problems, empty if valid
 ## Columns
 
 The columns can be documented too, each in the metadata of its Parquet field
-(keys `description`, `unit`, `values` and `source_column`; only `description`
-is required). `values` lists the codes of a column and their labels; its keys
+(keys `description`, `unit`, `values`, `source_column`, `reference`,
+`reference_edition` and `defines`; only `description` is required). `values` lists the codes of a column and their labels; its keys
 are read back as text.
 
 ```python
@@ -83,6 +83,18 @@ table = ph.attach_columns(table, columns)  # a pyarrow Table or Schema
 ph.read_columns("roads.parquet")  # needs pyarrow, reads the footer only
 ph.columns_from_schema(schema)  # from any pyarrow Schema
 ```
+
+A column of identifiers names their type in `reference`, and their year or ISO
+date in `reference_edition`. The column that describes these identifiers, one row
+for each, has `defines` instead:
+
+```python
+{"commune": {"description": "Commune", "reference": "commune", "reference_edition": "2026"}}
+{"code_commune": {"description": "Code INSEE", "defines": "commune"}}
+```
+
+The types are free short names (lower case letters, digits and `_`): the tools
+that read the files know those that they can check.
 
 `attach_columns` replaces only its own keys of a field metadata and ignores
 the declared columns absent from the table. Field metadata is lost through a
